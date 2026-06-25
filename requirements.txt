@@ -1,0 +1,36 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# requirements.txt — minimum versions verified working together during
+# development of this project (June 2026). Newer minor/patch versions
+# should also work fine.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ─── Core Data Science ────────────────────────────────────────────────────────
+numpy>=1.26
+pandas>=2.2
+
+# ─── Machine Learning ─────────────────────────────────────────────────────────
+scikit-learn>=1.4
+xgboost>=2.0
+
+# ─── Explainability ───────────────────────────────────────────────────────────
+# NOTE: model/explain.py uses feature_perturbation="tree_path_dependent" with
+# model_output="raw" + a manual sigmoid conversion. This is intentionally
+# version-robust across SHAP releases — it avoids a known XGBoost/SHAP
+# "categorical split is not yet supported" error that some version
+# combinations raise when using model_output="probability".
+shap>=0.45
+
+# ─── Backend API ──────────────────────────────────────────────────────────────
+fastapi>=0.111
+uvicorn[standard]>=0.29
+pydantic>=2.7
+
+# ─── Frontend ─────────────────────────────────────────────────────────────────
+streamlit>=1.35
+requests>=2.31
+
+# ─── Visualization ────────────────────────────────────────────────────────────
+matplotlib>=3.8
+
+# ─── Utilities ────────────────────────────────────────────────────────────────
+joblib>=1.4

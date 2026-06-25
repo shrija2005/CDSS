@@ -1,0 +1,74 @@
+# docker-compose.yml
+# Runs the trainer, FastAPI backend, and Streamlit frontend as separate
+# services (production-style), sharing model artifacts via a Docker volume.
+#
+# Usage:
+#   docker-compose up --build
+#
+# Services:
+#   cdss-trainer  -> trains the model once, then exits
+#   cdss-api      -> FastAPI backend  (http://localhost:8000)
+#   cdss-frontend -> Streamlit UI     (http://localhost:8501)
+
+version: "3.9"
+
+services:
+
+  # ── 1. Model trainer (runs once, populates shared volume) ─────────────────
+  cdss-trainer:
+    build: .
+    container_name: cdss-trainer
+    volumes:
+      - model-artifacts:/app/model/artifacts
+      - dataset-cache:/app/data
+    entrypoint: ["python", "model/train.py"]
+    environment:
+      - PYTHONPATH=/app
+
+  # ── 2. FastAPI backend ────────────────────────────────────────────────────
+  cdss-api:
+    build: .
+    container_name: cdss-api
+    depends_on:
+      cdss-trainer:
+        condition: service_completed_successfully
+    volumes:
+      - model-artifacts:/app/model/artifacts
+      - dataset-cache:/app/data
+    entrypoint: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 3. Streamlit frontend ─────────────────────────────────────────────────
+  cdss-frontend:
+    build: .
+    container_name: cdss-frontend
+    depends_on:
+      cdss-api:
+        condition: service_healthy
+    volumes:
+      - model-artifacts:/app/model/artifacts
+    entrypoint:
+      - streamlit
+      - run
+      - frontend/app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+    ports:
+      - "8501:8501"
+    environment:
+      - PYTHONPATH=/app
+      - API_URL=http://cdss-api:8000   # service-to-service URL inside Docker network
+
+volumes:
+  model-artifacts:
+  dataset-cache:

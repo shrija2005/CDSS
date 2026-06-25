@@ -1,0 +1,10 @@
+__pycache__
+*.pyc
+.git
+.gitignore
+.venv
+venv
+model/artifacts
+data/diabetic_data.csv
+data/plots
+README.md

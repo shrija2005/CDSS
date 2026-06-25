@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Dockerfile.render — slim image for deploying ONLY the FastAPI backend
+# to Render's free Web Service tier.
+#
+# Why a separate file from Dockerfile?
+# The root Dockerfile + docker-compose.yml are built for local multi-container
+# use (trainer + api + frontend as 3 services). Render's free tier runs a
+# single service from a single Dockerfile, with no docker-compose support.
+# This file builds just the API; the model trains automatically on first
+# boot via the FastAPI startup event in api/main.py.
+#
+# Deploy: point Render at this file via "Dockerfile Path: Dockerfile.render"
+# ─────────────────────────────────────────────────────────────────────────────
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libgomp1 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+RUN mkdir -p data/plots model/artifacts
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
+
+# Render injects $PORT at runtime — the app MUST bind to it, not a fixed port.
+# Using shell form so $PORT expands correctly.
+CMD uvicorn api.main:app --host 0.0.0.0 --port $PORT
